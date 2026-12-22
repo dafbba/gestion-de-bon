@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidPrice(val) {
+      return val is number && val >= 0 && val <= 100000000;
+    }
+
+    function isValidBon(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateLivraison is string && data.dateLivraison.size() <= 20 &&
+        data.numeroBonComplet is string && data.numeroBonComplet.size() <= 100 &&
+        data.numRotationCamion is int && data.numRotationCamion >= 1 && data.numRotationCamion <= 10000 &&
+        data.chauffeur is string && data.chauffeur.size() <= 120 &&
+        data.immatriculation is string && data.immatriculation.size() <= 60 &&
+        data.heureSortie is string && data.heureSortie.size() <= 20 &&
+        data.quantiteDemandee is number && data.quantiteDemandee >= 0 && data.quantiteDemandee <= 100000 &&
+        data.quantiteLivreeCumul is number && data.quantiteLivreeCumul >= 0 && data.quantiteLivreeCumul <= 100000 &&
+        data.dosage is string && data.dosage.size() >= 1 && data.dosage.size() <= 30 &&
+        data.client is string && data.client.size() <= 150 &&
+        data.projet is string && data.projet.size() <= 150 &&
+        data.fournisseur is string && data.fournisseur.size() >= 1 && data.fournisseur.size() <= 150 &&
+        data.sourceFilename is string && data.sourceFilename.size() <= 250 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        (!('photoPath' in data) || data.photoPath == null || (data.photoPath is string && data.photoPath.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaiement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.datePaiement is string && data.datePaiement.size() <= 20 &&
+        data.moisConcerne is string && data.moisConcerne.size() <= 10 &&
+        data.fournisseur is string && data.fournisseur.size() >= 1 && data.fournisseur.size() <= 150 &&
+        data.montant is number && data.montant >= 0 && data.montant <= 1000000000 &&
+        data.mode in ['Virement', 'Chèque', 'Espèces', 'Effet', 'Autre'] &&
+        data.reference is string && data.reference.size() <= 150 &&
+        data.note is string && data.note.size() <= 500 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTarif(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.fournisseur is string && data.fournisseur.size() >= 1 && data.fournisseur.size() <= 150 &&
+        isValidPrice(data.prix150) &&
+        isValidPrice(data.prix200) &&
+        isValidPrice(data.prix250) &&
+        isValidPrice(data.prix300) &&
+        isValidPrice(data.prix350) &&
+        isValidPrice(data.prix400) &&
+        isValidPrice(data.prixAutre) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.pompeActive is bool &&
+        isValidPrice(data.forfaitPompe) &&
+        data.seuilPompe is number && data.seuilPompe >= 0 && data.seuilPompe <= 100000 &&
+        isValidPrice(data.prixSupPompe) &&
+        data.tvaPct is number && data.tvaPct >= 0 && data.tvaPct <= 100 &&
+        data.toleranceEcartPct is number && data.toleranceEcartPct >= 0 && data.toleranceEcartPct <= 100 &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+
+      match /bons/{bonId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(bonId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(bonId) &&
+          incoming().keys().hasAll([
+            'userId', 'dateLivraison', 'numeroBonComplet', 'numRotationCamion',
+            'chauffeur', 'immatriculation', 'heureSortie', 'quantiteDemandee',
+            'quantiteLivreeCumul', 'dosage', 'client', 'projet', 'fournisseur',
+            'sourceFilename', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'dateLivraison', 'numeroBonComplet', 'numRotationCamion',
+            'chauffeur', 'immatriculation', 'heureSortie', 'quantiteDemandee',
+            'quantiteLivreeCumul', 'dosage', 'client', 'projet', 'fournisseur',
+            'photoPath', 'sourceFilename', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidBon(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(bonId) &&
+          isValidBon(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'dateLivraison', 'numeroBonComplet', 'numRotationCamion',
+            'chauffeur', 'immatriculation', 'heureSortie', 'quantiteDemandee',
+            'quantiteLivreeCumul', 'dosage', 'client', 'projet', 'fournisseur',
+            'photoPath', 'sourceFilename', 'notes', 'updatedAt'
+          ]);
+      }
+
+      match /paiements/{paiementId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(paiementId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(paiementId) &&
+          incoming().keys().hasAll([
+            'userId', 'datePaiement', 'moisConcerne', 'fournisseur', 'montant',
+            'mode', 'reference', 'note', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'datePaiement', 'moisConcerne', 'fournisseur', 'montant',
+            'mode', 'reference', 'note', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPaiement(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(paiementId) &&
+          isValidPaiement(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'datePaiement', 'moisConcerne', 'fournisseur', 'montant',
+            'mode', 'reference', 'note', 'updatedAt'
+          ]);
+      }
+
+      match /tarifs/{tarifId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(tarifId);
+        allow delete: if isOwner(userId) && isValidId(tarifId) && tarifId != 'default';
+
+        allow create: if isOwner(userId) &&
+          isValidId(tarifId) &&
+          incoming().keys().hasAll([
+            'userId', 'fournisseur', 'prix150', 'prix200', 'prix250',
+            'prix300', 'prix350', 'prix400', 'prixAutre', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'fournisseur', 'prix150', 'prix200', 'prix250',
+            'prix300', 'prix350', 'prix400', 'prixAutre', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTarif(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(tarifId) &&
+          isValidTarif(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().fournisseur == existing().fournisseur &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'prix150', 'prix200', 'prix250', 'prix300', 'prix350',
+            'prix400', 'prixAutre', 'updatedAt'
+          ]);
+      }
+
+      match /settings/{settingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && settingId == 'billing';
+        allow delete: if false;
+
+        allow create: if isOwner(userId) &&
+          settingId == 'billing' &&
+          incoming().keys().hasAll([
+            'userId', 'pompeActive', 'forfaitPompe', 'seuilPompe',
+            'prixSupPompe', 'tvaPct', 'toleranceEcartPct', 'themeMode',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'pompeActive', 'forfaitPompe', 'seuilPompe',
+            'prixSupPompe', 'tvaPct', 'toleranceEcartPct', 'themeMode',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          settingId == 'billing' &&
+          isValidSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pompeActive', 'forfaitPompe', 'seuilPompe', 'prixSupPompe',
+            'tvaPct', 'toleranceEcartPct', 'themeMode', 'updatedAt'
+          ]);
+      }
+    }
+  }
+}

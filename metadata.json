@@ -1,0 +1,6 @@
+{
+  "name": "Gestion Béton",
+  "description": "Application de gestion des bons de livraison de béton : numérisation par IA, calcul des volumes et écarts, tarification par fournisseur, suivi des paiements et export de rapports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

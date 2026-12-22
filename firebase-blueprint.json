@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "BonLivraison": {
+      "title": "BonLivraison",
+      "description": "Bon de livraison de béton prêt à l'emploi appartenant à un utilisateur.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth du propriétaire." },
+        "dateLivraison": { "type": "string", "description": "Date JJ/MM/AAAA." },
+        "numeroBonComplet": { "type": "string", "description": "Numéro complet du bon." },
+        "numRotationCamion": { "type": "integer", "description": "Numéro de rotation/voyage camion." },
+        "chauffeur": { "type": "string", "description": "Nom du chauffeur." },
+        "immatriculation": { "type": "string", "description": "Plaque d'immatriculation du camion toupie." },
+        "heureSortie": { "type": "string", "description": "Heure de sortie centrale HH:MM." },
+        "quantiteDemandee": { "type": "number", "description": "Volume commandé (m³)." },
+        "quantiteLivreeCumul": { "type": "number", "description": "Volume cumulé livré (m³)." },
+        "dosage": { "type": "string", "description": "Dosage ciment kg/m³ (150..400 ou Autre)." },
+        "client": { "type": "string", "description": "Nom du client." },
+        "projet": { "type": "string", "description": "Nom du chantier / projet." },
+        "fournisseur": { "type": "string", "description": "Nom de la centrale à béton / fournisseur." },
+        "photoPath": { "type": "string", "description": "Chemin local optionnel de la photo sur l'appareil." },
+        "sourceFilename": { "type": "string", "description": "Nom d'origine du fichier image." },
+        "notes": { "type": "string", "description": "Observations libres." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "dateLivraison",
+        "numeroBonComplet",
+        "numRotationCamion",
+        "chauffeur",
+        "immatriculation",
+        "heureSortie",
+        "quantiteDemandee",
+        "quantiteLivreeCumul",
+        "dosage",
+        "client",
+        "projet",
+        "fournisseur",
+        "sourceFilename",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Paiement": {
+      "title": "Paiement",
+      "description": "Règlement enregistré auprès d'un fournisseur.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth du propriétaire." },
+        "datePaiement": { "type": "string", "description": "Date JJ/MM/AAAA." },
+        "moisConcerne": { "type": "string", "description": "Mois AAAA-MM ou chaîne vide si non affecté." },
+        "fournisseur": { "type": "string", "description": "Fournisseur concerné." },
+        "montant": { "type": "number", "description": "Montant réglé en DA." },
+        "mode": { "type": "string", "enum": ["Virement", "Chèque", "Espèces", "Effet", "Autre"] },
+        "reference": { "type": "string", "description": "Référence chèque ou virement." },
+        "note": { "type": "string", "description": "Commentaire libre." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." }
+      },
+      "required": [
+        "userId",
+        "datePaiement",
+        "moisConcerne",
+        "fournisseur",
+        "montant",
+        "mode",
+        "reference",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Tarif": {
+      "title": "Tarif",
+      "description": "Grille de prix unitaires HT (DA/m³) par dosage pour un fournisseur.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth du propriétaire." },
+        "fournisseur": { "type": "string", "description": "Nom du fournisseur (ou Défaut)." },
+        "prix150": { "type": "number" },
+        "prix200": { "type": "number" },
+        "prix250": { "type": "number" },
+        "prix300": { "type": "number" },
+        "prix350": { "type": "number" },
+        "prix400": { "type": "number" },
+        "prixAutre": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." }
+      },
+      "required": [
+        "userId",
+        "fournisseur",
+        "prix150",
+        "prix200",
+        "prix250",
+        "prix300",
+        "prix350",
+        "prix400",
+        "prixAutre",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillingSettings": {
+      "title": "BillingSettings",
+      "description": "Paramètres globaux de facturation, pompage, TVA, tolérance et thème.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase Auth du propriétaire." },
+        "pompeActive": { "type": "boolean" },
+        "forfaitPompe": { "type": "number" },
+        "seuilPompe": { "type": "number" },
+        "prixSupPompe": { "type": "number" },
+        "tvaPct": { "type": "number" },
+        "toleranceEcartPct": { "type": "number" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Horodatage serveur." }
+      },
+      "required": [
+        "userId",
+        "pompeActive",
+        "forfaitPompe",
+        "seuilPompe",
+        "prixSupPompe",
+        "tvaPct",
+        "toleranceEcartPct",
+        "themeMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bons/{bonId}": {
+      "schema": { "$ref": "#/entities/BonLivraison" },
+      "description": "Bons de livraison de béton privés de l'utilisateur."
+    },
+    "/users/{userId}/paiements/{paiementId}": {
+      "schema": { "$ref": "#/entities/Paiement" },
+      "description": "Paiements fournisseurs privés de l'utilisateur."
+    },
+    "/users/{userId}/tarifs/{tarifId}": {
+      "schema": { "$ref": "#/entities/Tarif" },
+      "description": "Grilles tarifaires privées par fournisseur."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BillingSettings" },
+      "description": "Paramètres de facturation et d'affichage (document billing)."
+    }
+  }
+}

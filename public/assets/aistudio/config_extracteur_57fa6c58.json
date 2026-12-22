@@ -1,0 +1,22 @@
+{
+  "api_keys": [],
+  "api_key": "",
+  "dernier_dossier": "",
+  "forfait_pompe": "20000",
+  "seuil_pompe": "40",
+  "prix_sup_pompe": "500",
+  "tva_pct": "19",
+  "tolerance_ecart_pct": "5",
+  "grille_tarifs": {
+    "Défaut": {
+      "150": 0.0,
+      "200": 0.0,
+      "250": 9500.0,
+      "300": 10500.0,
+      "350": 11500.0,
+      "400": 12500.0,
+      "Autre": 11500.0
+    }
+  },
+  "mode": "clair"
+}

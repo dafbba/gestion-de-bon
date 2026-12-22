@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion de Béton — Tableau de bord</title>
+<style>
+
+  :root {
+    --bg1: #e8edf7; --bg2: #d9e2f3; --blob1: #9ec5ff; --blob2: #c7b8ff; --blob3: #8fe3d4;
+    --verre-haut: rgba(255,255,255,.72); --verre-bas: rgba(255,255,255,.42);
+    --bord: rgba(255,255,255,.85); --ombre: 0 18px 40px rgba(64,88,150,.18);
+    --txt: #1c2542; --muet: #66719a; --accent: #3f7be0; --accent2: #6aa8ff;
+    --ok: #1f9d6b; --ko: #e0475b; --champ: rgba(255,255,255,.7);
+  }
+  [data-theme="sombre"] {
+    --bg1: #0d1224; --bg2: #161d36; --blob1: #2a4fb0; --blob2: #5b3aa8; --blob3: #14795f;
+    --verre-haut: rgba(255,255,255,.13); --verre-bas: rgba(255,255,255,.05);
+    --bord: rgba(255,255,255,.16); --ombre: 0 18px 40px rgba(0,0,0,.45);
+    --txt: #eef2ff; --muet: #9aa6cf; --accent: #6d9bff; --accent2: #8fb8ff;
+    --ok: #4ad39a; --ko: #ff6b7f; --champ: rgba(255,255,255,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  html {
+    background:
+      radial-gradient(900px 600px at 8% 0%, var(--blob1) 0%, transparent 60%),
+      radial-gradient(800px 600px at 100% 10%, var(--blob2) 0%, transparent 55%),
+      radial-gradient(700px 500px at 60% 100%, var(--blob3) 0%, transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    min-height: 100%;
+    transition: background .4s ease;
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--txt);
+    padding: 22px 26px 110px;
+    min-height: 100vh;
+  }
+  header.haut {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center;
+    margin-bottom: 18px;
+  }
+  .marque { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
+    font-weight: 800; color: #fff; letter-spacing: .5px;
+    background: linear-gradient(140deg, #6aa8ff, #3f7be0 55%, #7d6bff);
+    box-shadow: 0 10px 24px rgba(63,123,224,.45), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .marque h1 { font-size: 20px; margin: 0; font-weight: 700; }
+  .marque p { margin: 2px 0 0; font-size: 12px; color: var(--muet); }
+
+  .verre {
+    background: linear-gradient(150deg, var(--verre-haut), var(--verre-bas));
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--bord); border-radius: 26px; box-shadow: var(--ombre);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .recherche {
+    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-radius: 999px;
+    max-width: 520px; justify-self: center; width: 100%;
+  }
+  .recherche input, .champ input {
+    flex: 1; border: 0; outline: 0; background: transparent; color: var(--txt); font: inherit; font-size: 14px;
+  }
+  .recherche input::placeholder, .champ input::placeholder { color: var(--muet); }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color:#fff;
+    background: linear-gradient(135deg, #ff9bd2, #7d6bff); border: 2px solid var(--bord);
+    box-shadow: 0 6px 16px rgba(125,107,255,.35);
+  }
+  .segment {
+    display: inline-flex; padding: 4px; border-radius: 999px; gap: 4px;
+  }
+  .segment button, .segment-mini button {
+    border: 0; background: transparent; color: var(--muet); font: inherit; font-size: 13px; font-weight: 600;
+    padding: 9px 16px; border-radius: 999px; cursor: pointer; transition: all .25s ease;
+  }
+  .segment button.actif, .segment-mini button.actif {
+    color: #fff; background: linear-gradient(140deg, #6aa8ff, #3f7be0);
+    box-shadow: 0 8px 18px rgba(63,123,224,.4), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .barre-outils { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 4px 0 18px; }
+  .bouton {
+    border: 0; border-radius: 18px; padding: 13px 20px; font: inherit; font-size: 14px; font-weight: 700;
+    color: #fff; cursor: pointer; background: linear-gradient(140deg, #6aa8ff 0%, #3f7be0 55%, #2f63c4 100%);
+    box-shadow: 0 12px 26px rgba(63,123,224,.42), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .15s ease, filter .2s ease;
+  }
+  .bouton:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .bouton:active { transform: translateY(1px) scale(.99); }
+  .bouton.secondaire {
+    background: linear-gradient(150deg, var(--verre-haut), var(--verre-bas)); color: var(--txt);
+    box-shadow: var(--ombre); border: 1px solid var(--bord); backdrop-filter: blur(16px);
+  }
+  .bouton.petit { padding: 9px 14px; font-size: 13px; border-radius: 14px; }
+
+  .interrupteur { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--txt); cursor: pointer; user-select: none; }
+  .interrupteur input { display: none; }
+  .piste {
+    width: 52px; height: 30px; border-radius: 999px; position: relative; transition: background .3s ease;
+    background: var(--champ); border: 1px solid var(--bord); box-shadow: inset 0 2px 6px rgba(0,0,0,.12);
+  }
+  .piste::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.25); transition: transform .3s cubic-bezier(.3,1.3,.6,1);
+  }
+  .interrupteur input:checked + .piste { background: linear-gradient(140deg, #6aa8ff, #3f7be0); box-shadow: 0 0 18px rgba(106,168,255,.6); }
+  .interrupteur input:checked + .piste::after { transform: translateX(22px); }
+
+  .case { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; user-select: none; }
+  .case input { appearance: none; width: 22px; height: 22px; border-radius: 8px; border: 1px solid var(--bord); background: var(--champ); display: grid; place-items: center; cursor: pointer; margin: 0; }
+  .case input:checked { background: linear-gradient(140deg, #6aa8ff, #3f7be0); box-shadow: 0 0 14px rgba(106,168,255,.55); }
+  .case input:checked::after { content: "✓"; color: #fff; font-size: 14px; font-weight: 700; }
+
+  .champ {
+    display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 999px;
+    background: var(--champ); border: 1px solid var(--bord); min-width: 200px;
+  }
+
+  .grille {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; grid-auto-flow: row dense;
+  }
+  .widget { padding: 20px 22px; position: relative; cursor: grab; min-width: 0; }
+  .widget.dragging { opacity: .45; transform: scale(.98); }
+  .widget:hover { box-shadow: 0 24px 50px rgba(64,88,150,.24); }
+  .w3 { grid-column: span 3; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
+  .titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .titre h2 { font-size: 15px; margin: 0; font-weight: 700; }
+  .titre small { color: var(--muet); font-size: 12px; }
+  .grip { color: var(--muet); font-size: 14px; letter-spacing: 2px; opacity: .7; }
+  .etiquette { font-size: 12px; color: var(--muet); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .gros { font-size: 30px; font-weight: 800; letter-spacing: -.5px; margin: 6px 0 4px; background: linear-gradient(120deg, var(--txt), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sous { font-size: 12px; color: var(--muet); }
+  .pastille { display:inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pastille.ok { background: rgba(31,157,107,.16); color: var(--ok); }
+  .pastille.ko { background: rgba(224,71,91,.16); color: var(--ko); }
+  .mini-barre { height: 8px; border-radius: 999px; background: var(--champ); overflow: hidden; margin-top: 10px; }
+  .mini-barre > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6aa8ff, #7d6bff); transition: width .8s ease; }
+
+  .carte-info { display: flex; flex-direction: column; gap: 12px; }
+  .message { display: flex; gap: 12px; align-items: center; }
+  .message .avatar { width: 40px; height: 40px; font-size: 14px; }
+  .bulle { background: var(--champ); border: 1px solid var(--bord); border-radius: 18px; padding: 12px 14px; font-size: 13px; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 13px; }
+  th { text-align: left; font-size: 11px; color: var(--muet); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 0 10px 4px; }
+  td { padding: 10px; background: var(--champ); }
+  td:first-child { border-radius: 14px 0 0 14px; } td:last-child { border-radius: 0 14px 14px 0; }
+  tr.alerte td { background: rgba(224,71,91,.13); }
+  tr.surlignee td { box-shadow: inset 0 0 0 2px var(--accent); }
+  .zone-table { max-height: 300px; overflow: auto; border-radius: 14px; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 18px; }
+  .legende div { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 6px 0; color: var(--txt); }
+  .legende i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .barres { display: flex; align-items: flex-end; gap: 14px; height: 150px; padding-top: 10px; }
+  .barre { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .barre .corps { width: 100%; border-radius: 16px 16px 8px 8px; background: linear-gradient(180deg, #8fb8ff, #3f7be0 70%, #2f63c4); box-shadow: 0 8px 18px rgba(63,123,224,.35); transition: height .8s cubic-bezier(.3,1.2,.5,1); }
+  .barre span { font-size: 11px; color: var(--muet); }
+  .barre b { font-size: 12px; }
+
+  .interrupteurs { display: flex; flex-direction: column; gap: 14px; }
+  .curseur { width: 100%; accent-color: #3f7be0; }
+  .ligne { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+  .bannière {
+    display: none; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 18px;
+    background: linear-gradient(120deg, rgba(106,168,255,.35), rgba(127,107,255,.25));
+  }
+  .bannière.visible { display: flex; }
+
+  .navigation {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px;
+    border-radius: 999px; z-index: 10;
+  }
+  .navigation button {
+    width: 56px; height: 48px; border: 0; border-radius: 999px; background: transparent; color: var(--muet);
+    font-size: 18px; cursor: pointer; transition: all .25s ease; display: grid; place-items: center;
+  }
+  .navigation button.actif { color: #fff; background: linear-gradient(140deg, #6aa8ff, #3f7be0); box-shadow: 0 8px 18px rgba(63,123,224,.4); }
+
+  .progression-texte { font-size: 28px; font-weight: 800; }
+  .vide { color: var(--muet); font-size: 13px; padding: 14px; text-align: center; }
+  @media (max-width: 1100px) { .w3 { grid-column: span 6; } .w4, .w8 { grid-column: span 12; } .w6 { grid-column: span 12; } }
+
+.auth { position: fixed; inset: 0; display: none; place-items: center; background: rgba(12,16,34,.35);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 50; }
+.auth.on { display: grid; }
+.auth .verre { width: min(380px, 92vw); padding: 28px; }
+.auth h2 { margin: 0 0 6px; font-size: 20px; }
+.auth p { margin: 0 0 16px; color: var(--muet); font-size: 13px; line-height: 1.4; }
+.auth .champ { width: 100%; min-width: 0; margin-bottom: 12px; }
+.auth .bouton { width: 100%; }
+.erreur-texte { color: var(--ko); font-size: 13px; min-height: 18px; margin-top: 8px; }
+.entete-droite { display: flex; gap: 14px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.avatar-btn { cursor: pointer; border: 0; }
+.lien-discret { background: none; border: 0; color: var(--muet); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+.statut-ok { color: var(--ok); } .statut-ko { color: var(--ko); }
+.champ input[type=number] { width: 70px; }
+.lien-bouton { text-decoration: none; display: inline-block; }
+
+.modal-fond { position: fixed; inset: 0; display: none; place-items: center; background: rgba(12,16,34,.35);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 60; }
+.modal-fond.on { display: grid; }
+.modal { width: min(560px, 94vw); max-height: 88vh; overflow: auto; padding: 24px; margin: 0; }
+.modal h2 { margin: 0 0 14px; font-size: 18px; }
+.grille-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.grille-champs label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muet); min-width: 0; }
+.grille-champs .pleine { grid-column: 1 / -1; }
+.grille-champs input, .grille-champs select { width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--txt);
+  background: var(--champ); border: 1px solid var(--bord); border-radius: 12px; padding: 9px 12px; box-sizing: border-box; outline: none; }
+.actions-modal { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+.toast { position: fixed; top: 18px; right: 18px; z-index: 70; padding: 12px 16px; border-radius: 14px; background: var(--verre-haut);
+  border: 1px solid var(--bord); color: var(--txt); box-shadow: var(--ombre); opacity: 0; transform: translateY(-8px);
+  transition: opacity .25s, transform .25s; pointer-events: none; font-size: 14px; font-weight: 600; }
+.toast.on { opacity: 1; transform: none; }
+.toast.ko-t { color: var(--ko); }
+.liste-paiements { display: grid; gap: 8px; margin-top: 12px; max-height: 240px; overflow: auto; }
+.ligne-paiement { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 9px 12px; border-radius: 14px; background: var(--champ); }
+.ligne-paiement .flex { flex: 1; min-width: 0; }
+.icone-btn { border: 0; background: transparent; cursor: pointer; color: var(--muet); font: inherit; font-size: 15px; padding: 3px 7px; border-radius: 9px; }
+.icone-btn:hover { color: var(--txt); background: var(--champ); }
+</style>
+</head>
+<body>
+
+<div class="auth" id="auth">
+  <div class="verre">
+    <h2 id="auth-titre">Connexion</h2>
+    <p id="auth-texte">Entrez le mot de passe d'accès.</p>
+    <form id="auth-form">
+      <label class="champ"><input id="auth-mdp" type="password" placeholder="Mot de passe" autocomplete="current-password"></label>
+      <button class="bouton" type="submit" id="auth-bouton">Se connecter</button>
+      <div class="erreur-texte" id="auth-erreur"></div>
+    </form>
+  </div>
+</div>
+
+<header class="haut">
+  <div class="marque">
+    <div class="logo">BB</div>
+    <div>
+      <h1>Gestion de Béton</h1>
+      <p id="sous-titre">Bons de livraison → Excel</p>
+    </div>
+  </div>
+  <label class="verre recherche">
+    <span style="color:var(--muet)">⌕</span>
+    <input id="recherche" type="text" placeholder="Rechercher un bon, un fournisseur, un client…">
+  </label>
+  <div class="entete-droite">
+    <div class="verre segment" id="segment-vue">
+      <button class="actif" data-vue="tous">Tous</button>
+      <button data-vue="ecarts">Écarts</button>
+      <button data-vue="ok">OK</button>
+    </div>
+    <button class="avatar avatar-btn" id="deconnexion" title="Se déconnecter">DA</button>
+  </div>
+</header>
+
+<div class="verre bannière" id="bannière">
+  <div class="avatar" style="width:36px;height:36px;font-size:12px;">!</div>
+  <div style="flex:1;font-size:14px;" id="bannière-texte"></div>
+  <button class="bouton petit secondaire" id="voir-ecart">Voir</button>
+</div>
+
+<div class="barre-outils">
+  <label class="bouton" style="cursor:pointer;">
+    Importer des photos
+    <input id="fichiers" type="file" accept="image/*" multiple style="display:none">
+  </label>
+  <a class="bouton secondaire lien-bouton" id="export-std" href="#">Export Excel</a>
+  <a class="bouton secondaire lien-bouton" id="export-multi" href="#">Export multi-onglets</a>
+  <label class="champ">
+    <span style="color:var(--muet)">Tolérance</span>
+    <input id="tolerance" type="number" step="0.5" min="0" value="5">
+    <span style="color:var(--muet)">%</span>
+  </label>
+  <label class="case"><input type="checkbox" id="ecarts-seulement"> Écarts seulement</label>
+  <div style="flex:1"></div>
+  <button class="bouton petit secondaire" id="reinitialiser">Réinitialiser la disposition</button>
+</div>
+
+<main class="grille" id="grille">
+
+  <article class="widget verre w3" data-id="kpi-bons" draggable="true">
+    <div class="titre"><span class="etiquette">Bons lus</span><span class="grip">⠿</span></div>
+    <div class="gros" id="k-bons">0</div>
+    <div class="sous" id="k-bons-s"></div>
+  </article>
+  <article class="widget verre w3" data-id="kpi-vol" draggable="true">
+    <div class="titre"><span class="etiquette">Volume livré</span><span class="grip">⠿</span></div>
+    <div class="gros" id="k-vol">0</div>
+    <div class="sous">m³ cumulés des camions</div>
+  </article>
+  <article class="widget verre w3" data-id="kpi-ttc" draggable="true">
+    <div class="titre"><span class="etiquette">Total TTC</span><span class="grip">⠿</span></div>
+    <div class="gros" id="k-ttc">0</div>
+    <div class="sous">DA, TVA incluse</div>
+  </article>
+  <article class="widget verre w3" data-id="kpi-solde" draggable="true">
+    <div class="titre"><span class="etiquette">Solde à payer</span><span class="grip">⠿</span></div>
+    <div class="gros" id="k-solde">0</div>
+    <div class="sous" id="k-solde-s"></div>
+    <div class="mini-barre"><span id="k-solde-barre" style="width:0%"></span></div>
+  </article>
+
+  <article class="widget verre w4" data-id="dernier" draggable="true">
+    <div class="titre"><h2>Dernier bon extrait</h2><span class="grip">⠿</span></div>
+    <div class="carte-info" id="dernier"><div class="vide">Aucun bon pour le moment.</div></div>
+  </article>
+
+  <article class="widget verre w4" data-id="donut" draggable="true">
+    <div class="titre"><h2>Volume par fournisseur</h2><span class="grip">⠿</span></div>
+    <div class="donut-wrap">
+      <svg id="donut" width="150" height="150" viewBox="0 0 150 150"></svg>
+      <div class="legende" id="legende"></div>
+    </div>
+  </article>
+
+  <article class="widget verre w4" data-id="barres" draggable="true">
+    <div class="titre"><h2>Volume par bon</h2><span class="grip">⠿</span></div>
+    <div class="barres" id="barres"></div>
+  </article>
+
+  <article class="widget verre w8" id="table" data-id="table" draggable="true">
+    <div class="titre">
+      <div><h2>Bons extraits</h2><small id="t-info"></small></div>
+      <span class="grip">⠿</span>
+    </div>
+    <div class="zone-table">
+      <table>
+        <thead><tr><th>Fichier</th><th>Date</th><th>Fournisseur</th><th>Client</th><th>Demandé</th><th>Livré</th><th>Écart</th><th>Statut</th><th></th></tr></thead>
+        <tbody id="corps-table"></tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="widget verre w4" data-id="paiements" draggable="true">
+    <div class="titre"><h2>Paiements fournisseurs</h2><div class="entete-droite"><button class="bouton petit" id="nouveau-paiement">+ Paiement</button><span class="grip">⠿</span></div></div>
+    <div id="paiements" class="carte-info"></div>
+    <div class="liste-paiements" id="liste-paiements"></div>
+  </article>
+
+  <article class="widget verre w6" data-id="courbe" draggable="true">
+    <div class="titre"><h2>TTC cumulé par mois</h2><span class="grip">⠿</span></div>
+    <svg id="courbe" width="100%" height="160" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+  </article>
+
+  <article class="widget verre w3" data-id="reglages" draggable="true">
+    <div class="titre"><h2>Réglages</h2><span class="grip">⠿</span></div>
+    <div class="interrupteurs">
+      <label class="interrupteur"><input type="checkbox" id="notif" checked><span class="piste"></span>Notifications</label>
+      <label class="interrupteur"><input type="checkbox" id="sombre"><span class="piste"></span>Mode sombre</label>
+    </div>
+  </article>
+
+  <article class="widget verre w4" data-id="cles" draggable="true">
+    <div class="titre"><h2>Clés Gemini</h2><span class="grip">⠿</span></div>
+    <div class="liste-paiements" id="liste-cles" style="max-height:none;margin-top:0"></div>
+    <form id="form-cle" style="display:flex;gap:8px;margin-top:12px;align-items:center">
+      <input id="nouvelle-cle" type="password" placeholder="Collez une clé (AIza…)" autocomplete="off"
+        style="flex:1;min-width:0;font:inherit;font-size:13px;color:var(--txt);background:var(--champ);border:1px solid var(--bord);border-radius:12px;padding:8px 12px;outline:none">
+      <button class="bouton petit" type="submit">Ajouter</button>
+    </form>
+    <div class="erreur-texte" id="cle-erreur"></div>
+  </article>
+
+  <article class="widget verre w3" data-id="extraction" draggable="true">
+    <div class="titre"><h2>Extraction</h2><span class="grip">⠿</span></div>
+    <div class="progression-texte" id="p-texte">0 %</div>
+    <div class="sous" id="p-info">Prêt.</div>
+    <div class="sous" id="p-temps"></div>
+    <div class="mini-barre"><span id="p-barre" style="width:0%"></span></div>
+    <div style="margin-top:12px;"><button class="bouton petit secondaire" id="arret" disabled>Arrêter</button></div>
+  </article>
+
+</main>
+
+<nav class="verre navigation" id="navigation">
+  <button class="actif" title="Tableau de bord" data-cible="grille">⌂</button>
+  <button title="Recherche" data-cible="recherche">⌕</button>
+  <button title="Courbe" data-cible="courbe">∿</button>
+  <button title="Réglages" data-cible="reglages">◉</button>
+</nav>
+
+<div class="modal-fond" id="modal-fond">
+  <form class="verre modal" id="modal-form">
+    <h2 id="modal-titre"></h2>
+    <div class="grille-champs" id="modal-champs"></div>
+    <div class="erreur-texte" id="modal-erreur"></div>
+    <div class="actions-modal">
+      <button type="button" class="bouton petit secondaire" id="modal-supprimer" style="margin-right:auto">Supprimer</button>
+      <button type="button" class="bouton petit secondaire" id="modal-annuler">Annuler</button>
+      <button type="submit" class="bouton petit" id="modal-enregistrer">Enregistrer</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COULEURS = ["#3f7be0", "#7d6bff", "#6fd3c0", "#ffb86b", "#ff7d9a"];
+const STATUTS_ALERTE = ["SURLIVRAISON", "MANQUANT", "NON LIVRÉ"];
+let ETAT = null, FILTRE = "tous", TEXTE = "", SURLIGNE = null, TIMER = null;
+
+const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR");
+const dec = (n) => (Number(n) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts });
+  let data = null;
+  try { data = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error((data && data.detail) || ("Erreur " + r.status)); e.status = r.status; throw e; }
+  return data;
+}
+
+// ---------- Accès ----------
+function afficherAuth(mode) {
+  $("auth").classList.add("on");
+  $("auth-titre").textContent = mode === "creer" ? "Créer le mot de passe" : "Connexion";
+  $("auth-texte").textContent = mode === "creer"
+    ? "Premier accès : choisissez un mot de passe (8 caractères minimum)."
+    : "Entrez le mot de passe d'accès.";
+  $("auth-bouton").textContent = mode === "creer" ? "Créer et entrer" : "Se connecter";
+  $("auth-form").dataset.mode = mode;
+  $("auth-mdp").focus();
+}
+$("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("auth-erreur").textContent = "";
+  const mode = $("auth-form").dataset.mode;
+  try {
+    await api(mode === "creer" ? "/api/auth/creer" : "/api/auth/connexion", { method: "POST", body: JSON.stringify({ mdp: $("auth-mdp").value }) });
+    $("auth-mdp").value = "";
+    $("auth").classList.remove("on");
+    await charger();
+  } catch (err) { $("auth-erreur").textContent = err.message; }
+});
+$("deconnexion").addEventListener("click", async () => {
+  try { await api("/api/auth/deconnexion", { method: "POST" }); } catch (_) {}
+  location.reload();
+});
+
+// ---------- Données ----------
+async function charger() {
+  try {
+    ETAT = await api("/api/etat");
+  } catch (err) {
+    if (err.status === 401) return demarrer();
+    $("p-info").textContent = err.message; return;
+  }
+  $("tolerance").value = ETAT.parametres.tolerance;
+  rendreTout();
+  if (ETAT.job && ETAT.job.actif) suivreJob();
+}
+
+async function demarrer() {
+  const st = await api("/api/auth/status");
+  if (!st.configure) return afficherAuth("creer");
+  if (!st.connecte) return afficherAuth("connexion");
+  await charger();
+}
+
+function bonsValides() { return ETAT ? ETAT.bons.filter(b => b["N° Bon (Camion N°)"] !== "ERREUR") : []; }
+function estAlerte(b) { return STATUTS_ALERTE.includes(String(b["Statut Écart"] || "")); }
+
+function rendreIndicateurs() {
+  const k = ETAT.kpis;
+  $("k-bons").textContent = k.bons;
+  $("k-bons-s").textContent = `${k.ecarts} en écart · ${k.erreurs} erreur(s) de lecture`;
+  $("k-vol").textContent = dec(k.volume) + " m³";
+  $("k-ttc").textContent = fmt(k.ttc) + " DA";
+  $("k-solde").textContent = fmt(k.solde) + " DA";
+  $("k-solde-s").textContent = `Payé : ${fmt(k.paye)} DA`;
+  $("k-solde-barre").style.width = (k.ttc ? Math.min(100, k.paye / k.ttc * 100) : 0) + "%";
+  $("bannière").classList.toggle("visible", k.ecarts > 0 && $("notif").checked);
+  $("bannière-texte").innerHTML = `<b>${k.ecarts} bon(s) en écart</b> au-delà de la tolérance de ${dec(k.tolerance)} %.`;
+  $("sous-titre").textContent = ETAT.parametres.nb_cles ? `Bons de livraison → Excel · ${ETAT.parametres.nb_cles} clé(s) Gemini` : "Bons de livraison → Excel · aucune clé Gemini";
+}
+
+function rendreDernier() {
+  const v = bonsValides();
+  const box = $("dernier");
+  if (!v.length) { box.innerHTML = '<div class="vide">Aucun bon pour le moment.</div>'; return; }
+  const b = v[v.length - 1];
+  const alerte = estAlerte(b);
+  box.innerHTML = `
+    <div class="message"><div class="avatar">${esc((b["Fournisseur"] || "?").slice(0, 2).toUpperCase())}</div>
+      <div><div style="font-weight:700;font-size:14px">${esc(b["Fichier"])}</div><div class="sous">${esc(b["Fournisseur"])} · ${esc(b["Date Livraison"])}</div></div></div>
+    <div class="bulle">Demandé <b>${dec(b["Qté Demandée (m³)"])} m³</b> · livré <b>${dec(b["Qté Livrée Camion (m³)"])} m³</b><br>
+      Dosage ${esc(b["Dosage (kg/m³)"])} kg/m³ · camion n° ${esc(b["N° Bon (Camion N°)"])}</div>
+    <div class="ligne">${alerte ? '<span class="pastille ko">' + esc(b["Statut Écart"]) + '</span>' : '<span class="pastille ok">Conforme</span>'}
+      <button class="bouton petit" id="d-voir">Voir</button></div>`;
+  $("d-voir").addEventListener("click", () => { SURLIGNE = b["Fichier"]; FILTRE = "tous"; majSegment(); $("recherche").value = ""; TEXTE = ""; rendreTableau(); $("table").scrollIntoView({ behavior: "smooth", block: "center" }); });
+}
+
+function rendreDonut() {
+  const cumul = {};
+  bonsValides().forEach(b => { const f = b["Fournisseur"] || "Non défini"; cumul[f] = (cumul[f] || 0) + Number(b["Qté Livrée Camion (m³)"] || 0); });
+  const total = Object.values(cumul).reduce((s, v) => s + v, 0) || 1;
+  const r = 56, c = 2 * Math.PI * r;
+  let offset = 0;
+  let svg = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--champ)" stroke-width="18"/>`;
+  let leg = "";
+  Object.entries(cumul).forEach(([nom, v], i) => {
+    const part = v / total * c, couleur = COULEURS[i % COULEURS.length];
+    svg += `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${couleur}" stroke-width="18" stroke-linecap="round"
+      stroke-dasharray="${Math.max(0, part - 4)} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 75 75)"/>`;
+    offset += part;
+    leg += `<div><i style="background:${couleur}"></i>${esc(nom)} · ${Math.round(v / total * 100)} %</div>`;
+  });
+  svg += `<text x="75" y="72" text-anchor="middle" fill="var(--txt)" font-size="20" font-weight="800">${dec(Object.values(cumul).reduce((s, v) => s + v, 0))}</text>
+          <text x="75" y="92" text-anchor="middle" fill="var(--muet)" font-size="11">m³</text>`;
+  $("donut").innerHTML = bonsValides().length ? svg : "";
+  $("legende").innerHTML = bonsValides().length ? leg : '<div class="vide">Aucune donnée.</div>';
+}
+
+function rendreBarres() {
+  const v = bonsValides();
+  const max = Math.max(...v.map(b => Number(b["Qté Livrée Camion (m³)"]) || 0), 1);
+  $("barres").innerHTML = v.length ? v.map(b => `
+    <div class="barre"><b>${dec(b["Qté Livrée Camion (m³)"])}</b>
+      <div class="corps" style="height:${Math.max(8, (Number(b["Qté Livrée Camion (m³)"]) || 0) / max * 100)}%"></div>
+      <span>${esc(String(b["Fichier"]).slice(0, 10))}</span></div>`).join("") : '<div class="vide">Aucune donnée.</div>';
+}
+
+function rendreTableau() {
+  const t = TEXTE.trim().toLowerCase();
+  const visibles = bonsValides().filter(b => {
+    const alerte = estAlerte(b);
+    if (FILTRE === "ecarts" && !alerte) return false;
+    if (FILTRE === "ok" && alerte) return false;
+    if ($("ecarts-seulement").checked && !alerte) return false;
+    return !t || [b["Fichier"], b["Fournisseur"], b["Client"], b["Projet"]].join(" ").toLowerCase().includes(t);
+  });
+  $("corps-table").innerHTML = visibles.map(b => {
+    const alerte = estAlerte(b), ecart = Number(b["Écart (m³)"]) || 0;
+    return `<tr class="${alerte ? "alerte" : ""} ${SURLIGNE === b["Fichier"] ? "surlignee" : ""}">
+      <td><b>${esc(b["Fichier"])}</b></td><td>${esc(b["Date Livraison"])}</td><td>${esc(b["Fournisseur"])}</td><td>${esc(b["Client"])}</td>
+      <td>${dec(b["Qté Demandée (m³)"])} m³</td><td>${dec(b["Qté Livrée Camion (m³)"])} m³</td>
+      <td>${ecart >= 0 ? "+" : ""}${dec(ecart)} m³</td>
+      <td>${alerte ? '<span class="pastille ko">' + esc(b["Statut Écart"]) + '</span>' : '<span class="pastille ok">OK</span>'}</td><td><button class="icone-btn" data-bon="${esc(b._id)}" title="Modifier le bon">✎</button></td></tr>`;
+  }).join("") || '<tr><td colspan="9" class="vide">Aucun bon ne correspond au filtre.</td></tr>';
+  $("t-info").textContent = `${visibles.length} / ${bonsValides().length} bon(s) affiché(s) · tolérance ±${dec(ETAT.kpis.tolerance)} %`;
+}
+
+function rendrePaiements() {
+  const v = bonsValides();
+  const fournisseurs = [...new Set(v.map(b => b["Fournisseur"] || "Non défini"))];
+  $("paiements").innerHTML = fournisseurs.length ? fournisseurs.map(f => {
+    const ttc = ETAT.mensuel.filter(l => l["Fournisseur"] === f).reduce((s, l) => s + Number(l["Total TTC (DA)"] || 0), 0);
+    const paye = ETAT.paiements.filter(p => (p.fournisseur || "Non défini") === f).reduce((s, p) => s + Number(p.montant || 0), 0);
+    const pct = ttc ? Math.min(100, paye / ttc * 100) : 0;
+    return `<div class="bulle"><div class="ligne"><b>${esc(f)}</b><span class="pastille ${pct >= 100 ? "ok" : "ko"}">${Math.round(pct)} %</span></div>
+      <div class="sous" style="margin-top:6px">Payé ${fmt(paye)} DA sur ${fmt(ttc)} DA · reste ${fmt(ttc - paye)} DA</div>
+      <div class="mini-barre"><span style="width:${pct}%"></span></div></div>`;
+  }).join("") : '<div class="vide">Aucun fournisseur pour le moment.</div>';
+
+  const iso = d => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+  const liste = [...ETAT.paiements].sort((a, b) => iso(b.date).localeCompare(iso(a.date)));
+  $("liste-paiements").innerHTML = liste.length ? liste.map(p => `
+    <div class="ligne-paiement">
+      <div class="flex"><b>${esc(p.fournisseur)}</b> · ${fmt(p.montant)} DA
+        <div class="sous">${esc(p.date)}${p.mois ? " · " + esc(p.mois) : ""}${p.mode ? " · " + esc(p.mode) : ""}${p.reference ? " · " + esc(p.reference) : ""}</div></div>
+      <button class="icone-btn" data-paiement="${esc(p._id)}" title="Modifier le paiement">✎</button>
+    </div>`).join("") : '<div class="vide">Aucun paiement enregistré.</div>';
+}
+
+function rendreCourbe() {
+  const par = {};
+  ETAT.mensuel.forEach(l => { par[l["Mois"]] = (par[l["Mois"]] || 0) + Number(l["Total TTC (DA)"] || 0); });
+  const mois = Object.keys(par).sort();
+  if (!mois.length) { $("courbe").innerHTML = ""; return; }
+  let cumul = 0;
+  const pts = mois.map(m => (cumul += par[m], cumul));
+  const max = Math.max(...pts, 1), n = pts.length;
+  const coords = pts.map((v, i) => [40 + (n === 1 ? 260 : i * 520 / (n - 1)), 140 - v / max * 110]);
+  const ligne = coords.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const aire = ligne + ` L${coords[n - 1][0]} 150 L${coords[0][0]} 150 Z`;
+  $("courbe").innerHTML = `
+    <defs>
+      <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#6aa8ff"/><stop offset="1" stop-color="#7d6bff"/></linearGradient>
+      <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa8ff" stop-opacity=".45"/><stop offset="1" stop-color="#6aa8ff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path d="${aire}" fill="url(#ga)"/>
+    <path d="${ligne}" fill="none" stroke="url(#gl)" stroke-width="4" stroke-linecap="round"/>
+    ${coords.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#fff" stroke="#3f7be0" stroke-width="3"/>
+      <text x="${p[0]}" y="${p[1] - 12}" text-anchor="middle" font-size="12" fill="var(--txt)">${fmt(pts[i])}</text>
+      <text x="${p[0]}" y="156" text-anchor="middle" font-size="11" fill="var(--muet)">${esc(mois[i])}</text>`).join("")}`;
+}
+
+function rendreCles() {
+  const cles = ETAT.parametres.cles_masquees || [];
+  $("liste-cles").innerHTML = cles.length ? cles.map((c, i) => `
+    <div class="ligne-paiement"><div class="flex"><b>Clé ${i + 1}</b> · ${esc(c)}</div>
+      <button class="icone-btn" data-cle="${i}" title="Supprimer cette clé">✕</button></div>`).join("")
+    : '<div class="vide">Aucune clé. L\u2019extraction demande au moins une clé Gemini.</div>';
+}
+$("liste-cles").addEventListener("click", async (e) => {
+  const bouton = e.target.closest("[data-cle]");
+  if (!bouton || !confirm("Supprimer cette clé ?")) return;
+  try { await api(`/api/cles/${bouton.dataset.cle}`, { method: "DELETE" }); toast("Clé supprimée."); await charger(); }
+  catch (err) { toast(err.message, true); }
+});
+$("form-cle").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("cle-erreur").textContent = "";
+  try {
+    await api("/api/cles", { method: "POST", body: JSON.stringify({ cle: $("nouvelle-cle").value.trim() }) });
+    $("nouvelle-cle").value = "";
+    toast("Clé ajoutée.");
+    await charger();
+  } catch (err) { $("cle-erreur").textContent = err.message; }
+});
+
+function rendreTout() {
+  rendreCles();
+  rendreIndicateurs(); rendreDernier(); rendreDonut(); rendreBarres(); rendreTableau(); rendrePaiements(); rendreCourbe();
+  const q = ($("ecarts-seulement").checked ? "&ecarts=true" : "");
+  $("export-std").href = "/api/export?mode=standard" + q;
+  $("export-multi").href = "/api/export?mode=multi" + q;
+}
+
+// ---------- Extraction ----------
+function formaterTemps(s) { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; }
+
+function suivreJob() {
+  clearInterval(TIMER);
+  $("arret").disabled = false;
+  TIMER = setInterval(async () => {
+    let j;
+    try { j = await api("/api/job"); } catch (err) { clearInterval(TIMER); $("p-info").textContent = err.message; return; }
+    $("p-texte").textContent = j.pourcentage + " %";
+    $("p-barre").style.width = j.pourcentage + "%";
+    $("p-info").textContent = j.actif ? `${j.traite} / ${j.total} · ${j.message || "en cours"}` : (j.erreur ? "Erreur : " + j.erreur : "Terminé.");
+    $("p-temps").textContent = j.actif ? `Temps restant ≈ ${formaterTemps(j.eta_sec)} · écoulé ${formaterTemps(j.ecoule_sec)}` : "";
+    if (!j.actif) { clearInterval(TIMER); $("arret").disabled = true; await charger(); }
+  }, 1000);
+}
+
+$("fichiers").addEventListener("change", async (e) => {
+  const liste = [...e.target.files];
+  e.target.value = "";
+  if (!liste.length) return;
+  const fd = new FormData();
+  liste.forEach(f => fd.append("fichiers", f));
+  $("p-info").textContent = "Envoi des photos…";
+  try {
+    const r = await fetch("/api/import", { method: "POST", body: fd });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || ("Erreur " + r.status));
+    $("p-info").textContent = `${data.fichiers} image(s) envoyée(s) avec ${data.nb_cles} clé(s).`;
+    suivreJob();
+  } catch (err) { $("p-info").textContent = err.message; }
+});
+$("arret").addEventListener("click", () => api("/api/job/arret", { method: "POST" }).catch(() => {}));
+
+// ---------- Édition des bons et des paiements ----------
+let FORM = null;
+function toast(msg, ko) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast on" + (ko ? " ko-t" : "");
+  clearTimeout(toast.minuteur);
+  toast.minuteur = setTimeout(() => t.classList.remove("on"), 3200);
+}
+function fournisseursConnus() {
+  const s = new Set([...((ETAT && ETAT.options.fournisseurs) || []), ...ETAT.paiements.map(p => p.fournisseur), ...bonsValides().map(b => b["Fournisseur"])]);
+  return [...s].filter(Boolean).sort();
+}
+function champHtml(c) {
+  const id = "f-" + c.nom;
+  const v = c.valeur === undefined || c.valeur === null ? "" : String(c.valeur);
+  let input;
+  if (c.type === "select") {
+    const opts = c.options.includes(v) || v === "" ? c.options : [v, ...c.options];
+    input = `<select id="${id}">${opts.map(o => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  } else if (c.type === "liste") {
+    input = `<input id="${id}" list="${id}-dl" value="${esc(v)}" autocomplete="off"><datalist id="${id}-dl">${c.options.map(o => `<option value="${esc(o)}"></option>`).join("")}</datalist>`;
+  } else {
+    input = `<input id="${id}" type="${c.type || "text"}" value="${esc(v)}"${c.step ? ` step="${c.step}"` : ""}${c.min !== undefined ? ` min="${c.min}"` : ""}${c.placeholder ? ` placeholder="${esc(c.placeholder)}"` : ""}>`;
+  }
+  return `<label class="${c.pleine ? "pleine" : ""}">${esc(c.libelle)}${input}</label>`;
+}
+function ouvrirFormulaire(cfg) {
+  FORM = cfg;
+  $("modal-titre").textContent = cfg.titre;
+  $("modal-champs").innerHTML = cfg.champs.map(champHtml).join("");
+  $("modal-erreur").textContent = "";
+  $("modal-supprimer").style.display = cfg.supprimer ? "" : "none";
+  $("modal-fond").classList.add("on");
+  const premier = $("modal-champs").querySelector("input, select");
+  if (premier) premier.focus();
+}
+function fermerFormulaire() { $("modal-fond").classList.remove("on"); FORM = null; }
+function lireChamps() {
+  const out = {};
+  FORM.champs.forEach(c => { out[c.nom] = $("f-" + c.nom).value; });
+  return out;
+}
+$("modal-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!FORM) return;
+  const cfg = FORM, bouton = $("modal-enregistrer");
+  $("modal-erreur").textContent = "";
+  bouton.disabled = true;
+  try {
+    await cfg.enregistrer(lireChamps());
+    fermerFormulaire();
+    toast(cfg.succes || "Enregistré.");
+    await charger();
+  } catch (err) { $("modal-erreur").textContent = err.message; }
+  finally { bouton.disabled = false; }
+});
+$("modal-supprimer").addEventListener("click", async () => {
+  const cfg = FORM;
+  if (!cfg || !cfg.supprimer) return;
+  if (!confirm(cfg.confirmation || "Supprimer cet élément ?")) return;
+  try {
+    await cfg.supprimer();
+    fermerFormulaire();
+    toast(cfg.succesSuppr || "Supprimé.");
+    await charger();
+  } catch (err) { $("modal-erreur").textContent = err.message; }
+});
+$("modal-annuler").addEventListener("click", fermerFormulaire);
+$("modal-fond").addEventListener("click", (e) => { if (e.target === $("modal-fond")) fermerFormulaire(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && FORM) fermerFormulaire(); });
+
+function ouvrirBon(id) {
+  const b = ETAT.bons.find(x => x._id === id);
+  if (!b) return;
+  ouvrirFormulaire({
+    titre: "Modifier le bon " + b["Fichier"],
+    succes: "Bon mis à jour, écarts recalculés.",
+    champs: [
+      { nom: "Date Livraison", libelle: "Date (JJ/MM/AAAA)", valeur: b["Date Livraison"], placeholder: "JJ/MM/AAAA" },
+      { nom: "N° Bon (Camion N°)", libelle: "N° du bon", valeur: b["N° Bon (Camion N°)"] },
+      { nom: "Chauffeur", libelle: "Chauffeur", valeur: b["Chauffeur"] },
+      { nom: "Immatriculation", libelle: "Immatriculation", valeur: b["Immatriculation"] },
+      { nom: "Heure Sortie", libelle: "Heure de sortie", valeur: b["Heure Sortie"], placeholder: "HH:MM" },
+      { nom: "Dosage (kg/m³)", libelle: "Dosage (kg/m³)", type: "select", options: ETAT.dosages.map(String), valeur: b["Dosage (kg/m³)"] },
+      { nom: "Qté Demandée (m³)", libelle: "Qté demandée (m³)", type: "number", step: "0.5", min: "0", valeur: b["Qté Demandée (m³)"] },
+      { nom: "Qté Livrée Cumulée (m³)", libelle: "Qté livrée cumulée (m³)", type: "number", step: "0.5", min: "0", valeur: b["Qté Livrée Cumulée (m³)"] },
+      { nom: "Fournisseur", libelle: "Fournisseur", type: "liste", options: fournisseursConnus(), valeur: b["Fournisseur"], pleine: true },
+      { nom: "Client", libelle: "Client", valeur: b["Client"] },
+      { nom: "Projet", libelle: "Projet", valeur: b["Projet"] },
+    ],
+    enregistrer: (v) => api(`/api/bons/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(v) }),
+  });
+}
+
+function ouvrirPaiement(id) {
+  const p = id ? ETAT.paiements.find(x => x._id === id) : null;
+  if (id && !p) return;
+  const maintenant = new Date();
+  const jj = String(maintenant.getDate()).padStart(2, "0");
+  const mm = String(maintenant.getMonth() + 1).padStart(2, "0");
+  const fournisseurs = fournisseursConnus();
+  ouvrirFormulaire({
+    titre: p ? "Modifier le paiement" : "Nouveau paiement",
+    succes: p ? "Paiement modifié." : "Paiement enregistré.",
+    succesSuppr: "Paiement supprimé.",
+    confirmation: "Supprimer ce paiement ?",
+    supprimer: p ? () => api(`/api/paiements/${encodeURIComponent(id)}`, { method: "DELETE" }) : null,
+    champs: [
+      { nom: "date", libelle: "Date (JJ/MM/AAAA)", valeur: p ? p.date : `${jj}/${mm}/${maintenant.getFullYear()}`, placeholder: "JJ/MM/AAAA" },
+      { nom: "mois", libelle: "Mois concerné (AAAA-MM)", valeur: p ? (p.mois || "") : `${maintenant.getFullYear()}-${mm}`, placeholder: "AAAA-MM" },
+      { nom: "fournisseur", libelle: "Fournisseur", type: "liste", options: fournisseurs, valeur: p ? p.fournisseur : (fournisseurs[0] || "") },
+      { nom: "montant", libelle: "Montant (DA)", type: "number", step: "0.01", min: "0", valeur: p ? p.montant : "" },
+      { nom: "mode", libelle: "Mode", type: "select", options: ["Virement", "Espèces", "Chèque", "Autre"], valeur: p ? (p.mode || "Virement") : "Virement" },
+      { nom: "reference", libelle: "Référence", valeur: p ? p.reference : "" },
+      { nom: "note", libelle: "Note", valeur: p ? p.note : "", pleine: true },
+    ],
+    enregistrer: (v) => p
+      ? api(`/api/paiements/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(v) })
+      : api("/api/paiements", { method: "POST", body: JSON.stringify(v) }),
+  });
+}
+
+$("corps-table").addEventListener("click", (e) => {
+  const bouton = e.target.closest("[data-bon]");
+  if (bouton) ouvrirBon(bouton.dataset.bon);
+});
+$("liste-paiements").addEventListener("click", (e) => {
+  const bouton = e.target.closest("[data-paiement]");
+  if (bouton) ouvrirPaiement(bouton.dataset.paiement);
+});
+$("nouveau-paiement").addEventListener("click", () => ouvrirPaiement(null));
+
+// ---------- Interactions ----------
+function majSegment() {
+  document.querySelectorAll("#segment-vue button").forEach(x => x.classList.toggle("actif", x.dataset.vue === FILTRE));
+}
+document.querySelectorAll("#segment-vue button").forEach(b => b.addEventListener("click", () => { FILTRE = b.dataset.vue; majSegment(); rendreTableau(); }));
+$("recherche").addEventListener("input", e => { TEXTE = e.target.value; rendreTableau(); });
+$("ecarts-seulement").addEventListener("change", () => { rendreTableau(); rendreTout(); });
+$("voir-ecart").addEventListener("click", () => { $("ecarts-seulement").checked = true; rendreTableau(); rendreTout(); $("table").scrollIntoView({ behavior: "smooth", block: "center" }); });
+$("tolerance").addEventListener("change", async () => {
+  const p = ETAT.parametres;
+  const valeur = Math.max(0, parseFloat(String($("tolerance").value).replace(",", ".")) || 0);
+  try {
+    await api("/api/parametres", { method: "PUT", body: JSON.stringify({
+      pompe_active: p.pompe_active, forfait: p.forfait, seuil: p.seuil, prix_sup: p.prix_sup, tva_pct: p.tva_pct, tolerance: valeur }) });
+    await charger();
+  } catch (err) { $("p-info").textContent = err.message; }
+});
+$("notif").addEventListener("change", rendreIndicateurs);
+$("sombre").addEventListener("change", e => {
+  document.documentElement.dataset.theme = e.target.checked ? "sombre" : "clair";
+  try { localStorage.setItem("gb-theme", document.documentElement.dataset.theme); } catch (_) {}
+});
+document.querySelectorAll("#navigation button[data-cible]").forEach(b => b.addEventListener("click", () => {
+  document.getElementById(b.dataset.cible).scrollIntoView({ behavior: "smooth", block: "center" });
+}));
+
+// Widgets déplaçables, ordre mémorisé
+const grille = $("grille");
+let glisse = null;
+grille.addEventListener("dragstart", e => {
+  const w = e.target.closest(".widget"); if (!w) return;
+  glisse = w; w.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  try { e.dataTransfer.setData("text/plain", w.dataset.id); } catch (_) {}
+});
+grille.addEventListener("dragover", e => {
+  if (!glisse) return;
+  e.preventDefault();
+  const cible = e.target.closest(".widget");
+  if (!cible || cible === glisse) return;
+  const r = cible.getBoundingClientRect();
+  const apres = e.clientX > r.left + r.width / 2 || e.clientY > r.top + r.height / 2;
+  grille.insertBefore(glisse, apres ? cible.nextSibling : cible);
+});
+grille.addEventListener("dragend", () => {
+  if (glisse) glisse.classList.remove("dragging");
+  glisse = null;
+  try { localStorage.setItem("gb-ordre", JSON.stringify([...grille.children].map(w => w.dataset.id))); } catch (_) {}
+});
+$("reinitialiser").addEventListener("click", () => { try { localStorage.removeItem("gb-ordre"); } catch (_) {} location.reload(); });
+try {
+  const ordre = JSON.parse(localStorage.getItem("gb-ordre") || "null");
+  if (Array.isArray(ordre)) ordre.forEach(id => { const w = grille.querySelector(`[data-id="${id}"]`); if (w) grille.appendChild(w); });
+  const t = localStorage.getItem("gb-theme");
+  if (t) { document.documentElement.dataset.theme = t; $("sombre").checked = t === "sombre"; }
+} catch (_) {}
+
+if (location.protocol === "file:") {
+  document.body.insertAdjacentHTML("afterbegin",
+    '<div style="position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;padding:12px 18px;border-radius:14px;background:#fff;color:#1c2542;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:14px;max-width:90vw">' +
+    'Cette page doit être ouverte depuis le programme <b>Gestion_de_Beton.py</b> (adresse http://localhost:8000). Ouvert directement depuis le disque, rien ne peut être enregistré.</div>');
+} else {
+  demarrer().catch(err => { $("p-info").textContent = err.message; });
+}
+</script>
+</body>
+</html>
